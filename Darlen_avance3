@@ -1,4 +1,22 @@
 
+#include <iostream>
+#include <vector>
+#include <fstream>
+
+using namespace std;
+
+// Limite maximo de usuarios
+const int MAX_USUARIOS = 100;
+
+// Archivo binario de usuarios
+const char ARCHIVO_USUARIOS[] = "usuarios.dat";
+
+// Prototipos
+void cargarUsuarios(vector<Usuario>& usuarios);
+void guardarUsuarios(const vector<Usuario>& usuarios);
+
+
+// CARGAR USUARIOS DESDE EL ARCHIVO BINARIO
 void cargarUsuarios(vector<Usuario>& usuarios) {
 
     usuarios.clear();
@@ -6,6 +24,7 @@ void cargarUsuarios(vector<Usuario>& usuarios) {
     ifstream f(ARCHIVO_USUARIOS, ios::binary);
 
     if (!f) {
+        cout << "No existe un archivo de usuarios anterior." << endl;
         return;
     }
 
@@ -23,9 +42,12 @@ void cargarUsuarios(vector<Usuario>& usuarios) {
 
     f.close();
 
-    cout << "Usuarios cargados: " << usuarios.size() << endl;
+    cout << "\nUsuarios recuperados correctamente." << endl;
+    cout << "Cantidad de usuarios: " << usuarios.size() << endl;
 }
 
+
+// GUARDAR USUARIOS EN EL ARCHIVO BINARIO
 void guardarUsuarios(const vector<Usuario>& usuarios) {
 
     if (usuarios.size() > MAX_USUARIOS) {
@@ -36,7 +58,7 @@ void guardarUsuarios(const vector<Usuario>& usuarios) {
     ofstream f(ARCHIVO_USUARIOS, ios::binary | ios::trunc);
 
     if (!f) {
-        cout << "Error al guardar los usuarios." << endl;
+        cout << "Error al abrir el archivo de usuarios." << endl;
         return;
     }
 
@@ -45,7 +67,7 @@ void guardarUsuarios(const vector<Usuario>& usuarios) {
         f.write((const char*)&usuarios[i], sizeof(Usuario));
 
         if (!f) {
-            cout << "Error al escribir los usuarios." << endl;
+            cout << "Error al guardar los datos del usuario." << endl;
             f.close();
             return;
         }
@@ -53,5 +75,10 @@ void guardarUsuarios(const vector<Usuario>& usuarios) {
 
     f.close();
 
-    cout << "Usuarios guardados correctamente." << endl;
+    if (!f) {
+        cout << "Error al cerrar el archivo de usuarios." << endl;
+        return;
+    }
+
+    cout << "\nUsuarios guardados correctamente." << endl;
 }

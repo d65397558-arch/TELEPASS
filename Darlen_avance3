@@ -1,0 +1,73 @@
+
+const int MAX_USUARIOS = 100;
+const char ARCHIVO_USUARIOS[] = "usuarios.dat";
+
+// Prototipos
+void cargarUsuarios(vector<Usuario>& usuarios);
+void guardarUsuarios(const vector<Usuario>& usuarios);
+// CARGAR USUARIOS DESDE EL ARCHIVO BINARIO
+void cargarUsuarios(vector<Usuario>& usuarios) {
+
+    usuarios.clear();
+
+    ifstream f(ARCHIVO_USUARIOS, ios::binary);
+
+    if (!f) {
+        cout << "No existe un archivo de usuarios anterior." << endl;
+        return;
+    }
+
+    Usuario u;
+
+    while (f.read((char*)&u, sizeof(Usuario))) {
+
+        if (usuarios.size() >= MAX_USUARIOS) {
+            cout << "Se alcanzo el limite de usuarios." << endl;
+            break;
+        }
+
+        usuarios.push_back(u);
+    }
+
+    f.close();
+
+    cout << "\nUsuarios recuperados correctamente." << endl;
+    cout << "Cantidad de usuarios: " << usuarios.size() << endl;
+}
+
+
+// GUARDAR USUARIOS EN EL ARCHIVO BINARIO
+void guardarUsuarios(const vector<Usuario>& usuarios) {
+
+    if (usuarios.size() > MAX_USUARIOS) {
+        cout << "Se supero el limite de usuarios." << endl;
+        return;
+    }
+
+    ofstream f(ARCHIVO_USUARIOS, ios::binary | ios::trunc);
+
+    if (!f) {
+        cout << "Error al abrir el archivo de usuarios." << endl;
+        return;
+    }
+
+    for (int i = 0; i < (int)usuarios.size(); i++) {
+
+        f.write((const char*)&usuarios[i], sizeof(Usuario));
+
+        if (!f) {
+            cout << "Error al guardar los datos del usuario." << endl;
+            f.close();
+            return;
+        }
+    }
+
+    f.close();
+
+    if (!f) {
+        cout << "Error al cerrar el archivo de usuarios." << endl;
+        return;
+    }
+
+    cout << "\nUsuarios guardados correctamente." << endl;
+}

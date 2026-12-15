@@ -1,0 +1,356 @@
+
+/* TELEPASS - Grupo Spupys */
+/* Estilos principales: azul, blanco y celeste */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #eef6fc;
+    color: #1a2b3c;
+}
+
+/* ENCABEZADO */
+
+header {
+    background-color: #0b3d91;
+    color: white;
+    padding: 18px 25px;
+    border-bottom: 4px solid #7fc8f8;
+}
+
+.encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 29px;
+    letter-spacing: 1px;
+}
+
+header p {
+    margin: 5px 0 0;
+    font-size: 14px;
+}
+
+.grupo {
+    text-align: right;
+    color: #dceeff;
+}
+
+.grupo span {
+    display: block;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.grupo small {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+/* DISTRIBUCION PRINCIPAL */
+
+.contenedor {
+    display: flex;
+    min-height: calc(100vh - 100px);
+    align-items: stretch;
+}
+
+/* MENU LATERAL */
+
+.menu {
+    flex: 0 0 245px;
+    background-color: #1e6fd9;
+    padding: 12px 0;
+}
+
+.menu h2 {
+    color: white;
+    font-size: 15px;
+    padding: 10px 17px;
+    margin: 0;
+    border-bottom: 2px solid #7fc8f8;
+}
+
+.menu a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 12px 17px;
+    font-size: 14px;
+    border-left: 4px solid transparent;
+    border-bottom: 1px solid #1557ad;
+    transition: background-color 0.2s;
+}
+
+.menu a:hover {
+    background-color: #7fc8f8;
+    color: #0b3d91;
+}
+
+.menu a.enlace-salir {
+    background-color: #b03030;
+}
+
+.menu a.enlace-salir:hover {
+    background-color: #862222;
+    color: white;
+}
+
+/* CONTENIDO PRINCIPAL */
+
+main {
+    flex: 1;
+    min-width: 0;
+    padding: 25px;
+}
+
+/* SECCIONES */
+
+section {
+    background-color: white;
+    border: 1px solid #c6e4f7;
+    border-radius: 7px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 6px rgba(11, 61, 145, 0.07);
+}
+
+section h2 {
+    margin-top: 0;
+    font-size: 21px;
+    color: #0b3d91;
+    border-bottom: 2px solid #e3f3fd;
+    padding-bottom: 10px;
+}
+
+section h3 {
+    color: #1557ad;
+    font-size: 16px;
+    margin-top: 20px;
+}
+
+section p {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* BIENVENIDA */
+
+.bienvenida {
+    min-height: 190px;
+    padding: 30px;
+    border-left: 5px solid #1e6fd9;
+}
+
+.bienvenida h2 {
+    font-size: 24px;
+}
+
+/* NAVEGACION SIN JAVASCRIPT */
+
+/* Al iniciar, solo se muestran la bienvenida y el resultado. */
+
+main > section:not(.bienvenida):not(#resultado):not(:target) {
+    display: none;
+}
+
+/* Muestra la opcion seleccionada del menu. */
+
+main > section:target {
+    display: block;
+}
+
+/* Al seleccionar una opcion, oculta la bienvenida
+   y el resultado anterior. */
+
+main:has(> section:target) > .bienvenida,
+main:has(> section:target) > #resultado {
+    display: none;
+}
+
+/* FORMULARIOS */
+
+form {
+    max-width: 550px;
+}
+
+label {
+    display: block;
+    margin-bottom: 15px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+input,
+select {
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    margin-top: 6px;
+    padding: 10px;
+    border: 1px solid #7a9cc6;
+    border-radius: 4px;
+    font-size: 14px;
+    background-color: white;
+    color: #1a2b3c;
+}
+
+input:focus,
+select:focus {
+    outline: none;
+    border-color: #1e6fd9;
+    box-shadow: 0 0 0 2px rgba(30, 111, 217, 0.12);
+}
+
+/* FECHAS */
+
+.fecha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.fecha label {
+    width: 90px;
+}
+
+.fecha input {
+    width: 100%;
+}
+
+/* BOTONES */
+
+button {
+    background-color: #1e6fd9;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+button:hover {
+    background-color: #0b3d91;
+}
+
+button.salir {
+    background-color: #b03030;
+}
+
+button.salir:hover {
+    background-color: #862222;
+}
+
+/* RESULTADOS */
+
+#resultado {
+    display: block;
+    background-color: #e3f3fd;
+    border: 2px solid #1e6fd9;
+}
+
+#resultado h2 {
+    color: #0b3d91;
+}
+
+pre {
+    background-color: white;
+    border: 1px solid #c6e4f7;
+    border-radius: 4px;
+    padding: 15px;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* TABLAS */
+
+table {
+    border-collapse: collapse;
+    background-color: white;
+    width: 100%;
+    margin-top: 12px;
+}
+
+th {
+    background-color: #1e6fd9;
+    color: white;
+    text-align: left;
+}
+
+th,
+td {
+    border: 1px solid #c6e4f7;
+    padding: 9px 10px;
+    font-size: 14px;
+}
+
+/* PIE DE PAGINA */
+
+footer {
+    text-align: center;
+    padding: 20px;
+    margin-top: 25px;
+    border-top: 2px solid #c6e4f7;
+    color: #52677d;
+    font-size: 13px;
+}
+
+footer p {
+    margin: 5px 0;
+}
+
+/* ADAPTACION A PANTALLAS PEQUEÑAS */
+
+@media (max-width: 700px) {
+
+    .contenedor {
+        flex-direction: column;
+    }
+
+    .menu {
+        width: 100%;
+        flex-basis: auto;
+    }
+
+    .encabezado {
+        align-items: flex-start;
+    }
+
+    .grupo {
+        text-align: left;
+    }
+
+    main {
+        padding: 15px;
+    }
+
+    section {
+        padding: 16px;
+    }
+
+    .fecha {
+        gap: 8px;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+    }
+
+}

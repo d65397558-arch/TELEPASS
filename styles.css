@@ -1,356 +1,208 @@
-
-/* TELEPASS - Grupo Spupys */
-/* Estilos principales: azul, blanco y celeste */
-
+/* TELEPASS · Grupo Spupys */
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 body {
-    margin: 0;
-    font-family: Arial, Helvetica, sans-serif;
-    background-color: #eef6fc;
-    color: #1a2b3c;
+  margin: 0;
+  font: 15px/1.5 Arial, Helvetica, sans-serif;
+  color: #1a2b3c;
+  background: #eef6fc;
 }
-
-/* ENCABEZADO */
 
 header {
-    background-color: #0b3d91;
-    color: white;
-    padding: 18px 25px;
-    border-bottom: 4px solid #7fc8f8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 26px;
+  background: #0b3d91;
+  border-bottom: 4px solid #7fc8f8;
+  color: white;
 }
 
-.encabezado {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-header h1 {
-    margin: 0;
-    font-size: 29px;
-    letter-spacing: 1px;
-}
-
+h1,
 header p {
-    margin: 5px 0 0;
-    font-size: 14px;
+  margin: 0;
 }
 
-.grupo {
-    text-align: right;
-    color: #dceeff;
+h1 {
+  font-size: 28px;
+  letter-spacing: 1px;
 }
 
-.grupo span {
-    display: block;
-    font-size: 16px;
-    font-weight: bold;
+header strong {
+  color: #dceeff;
+  white-space: nowrap;
 }
-
-.grupo small {
-    display: block;
-    margin-top: 5px;
-    font-size: 12px;
-}
-
-/* DISTRIBUCION PRINCIPAL */
 
 .contenedor {
-    display: flex;
-    min-height: calc(100vh - 100px);
-    align-items: stretch;
+  display: flex;
+  min-height: calc(100vh - 104px);
 }
-
-/* MENU LATERAL */
 
 .menu {
-    flex: 0 0 245px;
-    background-color: #1e6fd9;
-    padding: 12px 0;
-}
-
-.menu h2 {
-    color: white;
-    font-size: 15px;
-    padding: 10px 17px;
-    margin: 0;
-    border-bottom: 2px solid #7fc8f8;
+  flex: 0 0 255px;
+  background: #165fc1;
+  padding: 10px 0;
 }
 
 .menu a {
-    display: block;
-    color: white;
-    text-decoration: none;
-    padding: 12px 17px;
-    font-size: 14px;
-    border-left: 4px solid transparent;
-    border-bottom: 1px solid #1557ad;
-    transition: background-color 0.2s;
+  display: block;
+  color: white;
+  padding: 11px 15px;
+  text-decoration: none;
+  border-left: 4px solid transparent;
+  border-bottom: 1px solid #1557ad;
 }
 
-.menu a:hover {
-    background-color: #7fc8f8;
-    color: #0b3d91;
+.menu a:hover,
+.menu a:focus-visible {
+  background: #bce5ff;
+  color: #0b3d91;
 }
-
-.menu a.enlace-salir {
-    background-color: #b03030;
-}
-
-.menu a.enlace-salir:hover {
-    background-color: #862222;
-    color: white;
-}
-
-/* CONTENIDO PRINCIPAL */
 
 main {
-    flex: 1;
-    min-width: 0;
-    padding: 25px;
+  flex: 1;
+  min-width: 0;
+  padding: 25px;
 }
-
-/* SECCIONES */
 
 section {
-    background-color: white;
-    border: 1px solid #c6e4f7;
-    border-radius: 7px;
-    padding: 22px;
-    margin-bottom: 18px;
-    box-shadow: 0 2px 6px rgba(11, 61, 145, 0.07);
+  background: white;
+  border: 1px solid #c6e4f7;
+  border-radius: 7px;
+  padding: 24px;
+  box-shadow: 0 2px 6px #0b3d9112;
 }
 
-section h2 {
-    margin-top: 0;
-    font-size: 21px;
-    color: #0b3d91;
-    border-bottom: 2px solid #e3f3fd;
-    padding-bottom: 10px;
+h2 {
+  margin: 0 0 18px;
+  font-size: 22px;
+  color: #0b3d91;
+  border-bottom: 2px solid #e3f3fd;
+  padding-bottom: 10px;
 }
 
-section h3 {
-    color: #1557ad;
-    font-size: 16px;
-    margin-top: 20px;
+.bienvenida,
+#resultado {
+  border-left: 5px solid #1e6fd9;
 }
 
-section p {
-    font-size: 14px;
-    line-height: 1.6;
+/* El fragmento de la URL selecciona el formulario sin JavaScript. */
+.operacion,
+main:has(.operacion:target) #resultado,
+main:has(:target) .bienvenida,
+main:has(#resultado) .bienvenida {
+  display: none;
 }
 
-/* BIENVENIDA */
-
-.bienvenida {
-    min-height: 190px;
-    padding: 30px;
-    border-left: 5px solid #1e6fd9;
+.operacion:target {
+  display: block;
 }
 
-.bienvenida h2 {
-    font-size: 24px;
+body:has(#op1:target) a[href="#op1"],
+body:has(#op2:target) a[href="#op2"],
+body:has(#op3:target) a[href="#op3"],
+body:has(#op4:target) a[href="#op4"],
+body:has(#op5:target) a[href="#op5"],
+body:has(#op6:target) a[href="#op6"],
+body:has(#op7:target) a[href="#op7"],
+body:has(#op8:target) a[href="#op8"],
+body:has(#op9:target) a[href="#op9"],
+body:has(#op10:target) a[href="#op10"],
+body:has(#op0:target) a[href="#op0"] {
+  background: #0b3d91;
+  border-color: #7fc8f8;
+  font-weight: bold;
 }
-
-/* NAVEGACION SIN JAVASCRIPT */
-
-/* Al iniciar, solo se muestran la bienvenida y el resultado. */
-
-main > section:not(.bienvenida):not(#resultado):not(:target) {
-    display: none;
-}
-
-/* Muestra la opcion seleccionada del menu. */
-
-main > section:target {
-    display: block;
-}
-
-/* Al seleccionar una opcion, oculta la bienvenida
-   y el resultado anterior. */
-
-main:has(> section:target) > .bienvenida,
-main:has(> section:target) > #resultado {
-    display: none;
-}
-
-/* FORMULARIOS */
 
 form {
-    max-width: 550px;
+  max-width: 435px;
 }
 
 label {
-    display: block;
-    margin-bottom: 15px;
-    font-size: 14px;
-    font-weight: bold;
+  display: block;
+  font-weight: bold;
+  margin: 14px 0 5px;
 }
 
 input,
 select {
-    display: block;
-    width: 100%;
-    max-width: 380px;
-    margin-top: 6px;
-    padding: 10px;
-    border: 1px solid #7a9cc6;
-    border-radius: 4px;
-    font-size: 14px;
-    background-color: white;
-    color: #1a2b3c;
+  display: block;
+  margin-top: 5px;
+  padding: 10px;
+  border: 1px solid #7a9cc6;
+  border-radius: 4px;
+  background: white;
+  width: 100%;
+  font: inherit;
+  font-weight: normal;
+  color: inherit;
 }
 
-input:focus,
-select:focus {
-    outline: none;
-    border-color: #1e6fd9;
-    box-shadow: 0 0 0 2px rgba(30, 111, 217, 0.12);
+small {
+  color: #425d78;
 }
-
-/* FECHAS */
 
 .fecha {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+  display: flex;
+  gap: 12px;
 }
 
 .fecha label {
-    width: 90px;
+  flex: 1;
+  min-width: 0;
 }
-
-.fecha input {
-    width: 100%;
-}
-
-/* BOTONES */
 
 button {
-    background-color: #1e6fd9;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    padding: 10px 20px;
-    font-size: 14px;
-    cursor: pointer;
-    transition: background-color 0.2s;
+  background: #165fc1;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  font: inherit;
+  cursor: pointer;
+  margin-top: 14px;
 }
 
 button:hover {
-    background-color: #0b3d91;
+  background: #0b3d91;
 }
 
-button.salir {
-    background-color: #b03030;
-}
-
-button.salir:hover {
-    background-color: #862222;
-}
-
-/* RESULTADOS */
-
-#resultado {
-    display: block;
-    background-color: #e3f3fd;
-    border: 2px solid #1e6fd9;
-}
-
-#resultado h2 {
-    color: #0b3d91;
+#op0 button,
+#op5 button {
+  background: #aa3030;
 }
 
 pre {
-    background-color: white;
-    border: 1px solid #c6e4f7;
-    border-radius: 4px;
-    padding: 15px;
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 14px;
-    line-height: 1.5;
+  overflow: auto;
+  font: 15px/1.55 Consolas, monospace;
 }
-
-/* TABLAS */
-
-table {
-    border-collapse: collapse;
-    background-color: white;
-    width: 100%;
-    margin-top: 12px;
-}
-
-th {
-    background-color: #1e6fd9;
-    color: white;
-    text-align: left;
-}
-
-th,
-td {
-    border: 1px solid #c6e4f7;
-    padding: 9px 10px;
-    font-size: 14px;
-}
-
-/* PIE DE PAGINA */
-
-footer {
-    text-align: center;
-    padding: 20px;
-    margin-top: 25px;
-    border-top: 2px solid #c6e4f7;
-    color: #52677d;
-    font-size: 13px;
-}
-
-footer p {
-    margin: 5px 0;
-}
-
-/* ADAPTACION A PANTALLAS PEQUEÑAS */
 
 @media (max-width: 700px) {
+  header {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
 
-    .contenedor {
-        flex-direction: column;
-    }
+  .contenedor {
+    display: block;
+  }
 
-    .menu {
-        width: 100%;
-        flex-basis: auto;
-    }
+  .menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0;
+  }
 
-    .encabezado {
-        align-items: flex-start;
-    }
+  .menu a {
+    font-size: 13px;
+    padding: 9px;
+  }
 
-    .grupo {
-        text-align: left;
-    }
-
-    main {
-        padding: 15px;
-    }
-
-    section {
-        padding: 16px;
-    }
-
-    .fecha {
-        gap: 8px;
-    }
-
-    table {
-        display: block;
-        overflow-x: auto;
-    }
-
+  main,
+  section {
+    padding: 14px;
+  }
 }

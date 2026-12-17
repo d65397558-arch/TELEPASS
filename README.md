@@ -30,4 +30,4 @@ Proyecto desarrollado por tres integrantes de la asignatura de Programación.
 
 ## Estado del proyecto
 
-En desarrollo.
+terminado.

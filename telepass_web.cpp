@@ -32,9 +32,9 @@ using namespace std;
 
 // Se renombra el main original para evitar dos funciones main().
 // Este include supone que telepass_web.cpp esta dentro de la carpeta servidor
-// y TELEPASS_Final_Avance1_2_3.cpp esta en la carpeta principal del proyecto.
+// y telepass.cpp esta en la carpeta principal del proyecto.
 #define main telepass_consola
-#include "../TELEPASS_Final_Avance1_2_3.cpp"
+#include "../telepass.cpp"
 #undef main
 
 static vector<Usuario> usuarios;
@@ -100,7 +100,7 @@ static string decodificar(const string& texto) {
     return resultado;
 }
 
-// Separa los campos enviados por el formulario: codigo=...&nombre=...
+// Separa los campos enviados por el formulario: ci=...&nombre=...
 static map<string, string> leerCampos(const string& cuerpo) {
     map<string, string> campos;
     size_t posicion = 0;
@@ -124,9 +124,9 @@ static map<string, string> leerCampos(const string& cuerpo) {
 // Prepara los datos en el mismo orden en que los solicita el programa original.
 static string entradaPara(int opcion, const map<string, string>& campos) {
     map<string, string>::const_iterator it;
-    string codigo, nombre, monto, cantidad, tipo, dia, mes, anio;
+    string ci, nombre, monto, cantidad, tipo, dia, mes, anio;
 
-    it = campos.find("codigo"); if (it != campos.end()) codigo = it->second;
+    it = campos.find("ci"); if (it != campos.end()) ci = it->second;
     it = campos.find("nombre"); if (it != campos.end()) nombre = it->second;
     it = campos.find("monto"); if (it != campos.end()) monto = it->second;
     it = campos.find("cantidad"); if (it != campos.end()) cantidad = it->second;
@@ -141,18 +141,18 @@ static string entradaPara(int opcion, const map<string, string>& campos) {
     switch (opcion) {
         case 1: // Registrar usuario
         case 4: // Modificar usuario
-            return codigo + "\n" + nombre + "\n";
+            return ci + "\n" + nombre + "\n";
 
         case 3: // Buscar usuario
         case 5: // Eliminar usuario
         case 8: // Consultar historial
-            return codigo + "\n";
+            return ci + "\n";
 
         case 6: // Recargar saldo
-            return codigo + "\n" + monto + "\n" + fecha;
+            return ci + "\n" + monto + "\n" + fecha;
 
         case 7: // Comprar boletos
-            return codigo + "\n" + cantidad + "\n" + tipo + "\n" + fecha;
+            return ci + "\n" + cantidad + "\n" + tipo + "\n" + fecha;
 
         case 10: // Reportar ventas por fecha
             return fecha;
@@ -231,7 +231,7 @@ static void responder(SOCKET cliente, const string& tipo, const string& cuerpo,
     respuesta << "HTTP/1.1 " << estado << "\r\n"
               << "Content-Type: " << tipo << "; charset=utf-8\r\n"
               << "Content-Length: " << cuerpo.size() << "\r\n"
-              << "Connection: close\r\n\r\n";
+              << "Cache-Control: no-store\r\n" << "Connection: close\r\n\r\n";
 
     string datos = respuesta.str() + cuerpo;
     size_t enviados = 0;
@@ -295,6 +295,11 @@ int main() {
 
     // Recupera los archivos binarios al iniciar, usando la funcion original.
     cargarArchivos(usuarios, transacciones);
+    if (!archivosCompatibles) return 1;
+    if (leerArchivoWeb("index.html").empty() || leerArchivoWeb("styles.css").empty()) {
+        cout << "No se encontro la carpeta web. Ejecute desde la carpeta TELEPASS." << endl;
+        return 1;
+    }
 
     SOCKET servidor = socket(AF_INET, SOCK_STREAM, 0);
     if (servidor == INVALID_SOCKET) {
@@ -307,7 +312,7 @@ int main() {
 
     int reutilizar = 1;
 #ifdef _WIN32
-    setsockopt(servidor, SOL_SOCKET, SO_REUSEADDR,
+    setsockopt(servidor, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
                reinterpret_cast<const char*>(&reutilizar), sizeof(reutilizar));
 #else
     setsockopt(servidor, SOL_SOCKET, SO_REUSEADDR, &reutilizar, sizeof(reutilizar));
@@ -337,21 +342,30 @@ int main() {
         return 1;
     }
 
-    cout << "TELEPASS listo. Abra http://localhost:8080 en el navegador." << endl;
+    cout << "TELEPASS listo. Abra http://127.0.0.1:8080 en el navegador." << endl;
     cout << "Para guardar los datos y cerrar, utilice la opcion 0. Salir." << endl;
 
+    string ultimoResultado;
     bool seguir = true;
     while (seguir) {
         SOCKET cliente = accept(servidor, 0, 0);
         if (cliente == INVALID_SOCKET) continue;
 
+        #ifdef _WIN32
+        DWORD espera = 2000;
+#else
+        timeval espera = {2, 0};
+#endif
+        setsockopt(cliente, SOL_SOCKET, SO_RCVTIMEO, (const char*)&espera, sizeof(espera));
         string cabecera, cuerpo;
         if (leerPeticion(cliente, cabecera, cuerpo)) {
             istringstream primeraLinea(cabecera);
             string metodo, ruta;
             primeraLinea >> metodo >> ruta;
 
-            if (metodo == "GET" && ruta == "/") {
+            if (metodo == "GET" && ruta == "/resultado") {
+                responder(cliente, "text/html", pagina(ultimoResultado));
+            } else if (metodo == "GET" && ruta == "/") {
                 string html = pagina("");
                 responder(cliente, "text/html", html);
 
@@ -364,26 +378,37 @@ int main() {
                 }
 
             } else if (metodo == "POST" && ruta.compare(0, 11, "/operacion/") == 0) {
-                int opcion = atoi(ruta.c_str() + 11);
+                int opcion = -1;
+                if (ruta == "/operacion/10") opcion = 10;
+                else if (ruta.size() == 12 && isdigit((unsigned char)ruta[11]))
+                    opcion = ruta[11] - '0';
                 if (opcion < 0 || opcion > 10) {
                     responder(cliente, "text/plain", "Operacion no valida", "400 Bad Request");
                 } else {
                     map<string, string> campos = leerCampos(cuerpo);
-                    string salida = ejecutar(opcion, entradaPara(opcion, campos));
+                    string salida;
+                    if ((opcion == 1 || opcion == 4) &&
+                        (campos["nombre"].find_first_not_of(" \t") == string::npos || campos["nombre"].size() > 29))
+                        salida = "Ingrese un nombre de hasta 29 bytes. Las letras con tilde pueden ocupar dos.";
+                    else salida = ejecutar(opcion, entradaPara(opcion, campos));
                     string contenido = "<pre>" + esc(salida) + "</pre>";
 
-                    if (opcion == 0) {
-                        contenido += "<p>Los datos fueron guardados. Puede cerrar esta ventana.</p>";
+                    bool guardado = opcion == 0 &&
+                        salida.find("Usuarios guardados correctamente") != string::npos &&
+                        salida.find("Transacciones guardadas correctamente") != string::npos;
+                    if (guardado) {
+                        string cierre = "<!doctype html><html lang='es'><meta charset='utf-8'>"
+                            "<title>TELEPASS</title><style>" + leerArchivoWeb("styles.css") +
+                            "</style><main><section><h2>TELEPASS Â· Grupo Spupys</h2>" +
+                            contenido + "<p>Puede cerrar esta ventana.</p></section></main></html>";
+                        responder(cliente, "text/html", cierre);
+                        seguir = false;
+                    } else {
+                        ultimoResultado = string("<section id=\"resultado\"><h2>") +
+                            TITULOS[opcion] + "</h2>" + contenido + "</section>";
+                        // Recargar la pagina no debe repetir compras ni recargas.
+                        responder(cliente, "text/plain", "", "303 See Other\r\nLocation: /resultado#resultado");
                     }
-
-                    string resultado = "<section id=\"resultado\"><h2>Resultado: ";
-                    resultado += TITULOS[opcion];
-                    resultado += "</h2>" + contenido + "</section>";
-
-                    responder(cliente, "text/html", pagina(resultado));
-
-                    // La opcion 0 guarda ambos archivos y finaliza el servidor.
-                    if (opcion == 0) seguir = false;
                 }
 
             } else {

@@ -1,16 +1,20 @@
 // TELEPASS - Servidor local para conectar HTML/CSS con el programa principal en C++.
 // No modifica la logica del programa original: incluye sus funciones y las reutiliza.
-// Compilacion en Windows con MinGW/MSYS2: g++ servidor/telepass_web.cpp -o TELEPASS_Web.exe -lws2_32
+// Compilacion en Windows con MinGW/MSYS2: g++ servidor/inicio_web.cpp -o ABRIR_TELEPASS.exe -static -lws2_32 -lshell32
 
 #ifdef _WIN32
     #define NOMINMAX
     #include <winsock2.h>
+    #include <windows.h>
+    #include <shellapi.h>
+    #include <direct.h>
 #else
     #include <sys/types.h>
     #include <sys/socket.h>
     #include <netinet/in.h>
     #include <arpa/inet.h>
     #include <unistd.h>
+    #include <sys/select.h>
     typedef int SOCKET;
     #define closesocket close
     #define INVALID_SOCKET (-1)
@@ -284,7 +288,106 @@ static bool leerPeticion(SOCKET cliente, string& cabecera, string& cuerpo) {
     return true;
 }
 
+// Este servidor se compila dentro de la subcarpeta servidor.
+// Los datos se leen y guardan junto a telepass.cpp, incluso al iniciar desde otro directorio.
+static bool carpetaProyecto() {
+#ifdef _WIN32
+    wchar_t ruta[32768];
+    DWORD n = GetModuleFileNameW(NULL, ruta, 32768);
+    if (!n || n >= 32768) return false;
+    wstring exe(ruta);
+    wstring base = exe.substr(0, exe.find_last_of(L"\\/"));
+    if (_wchdir(base.c_str()) != 0) return false;
+    if (!ifstream("telepass.cpp").good() && _wchdir(L"..") != 0) return false;
+    if (!_wgetcwd(ruta, 32768)) return false;
+    char texto[32768];
+    if (WideCharToMultiByte(CP_OEMCP,0,ruta,-1,texto,sizeof(texto),NULL,NULL))
+        cout << "Carpeta de datos: " << texto << endl;
+#else
+    char ruta[4096];
+    ssize_t n = readlink("/proc/self/exe", ruta, sizeof(ruta)-1);
+    if (n <= 0 || n >= (ssize_t)sizeof(ruta)-1) return false;
+    ruta[n] = 0;
+    string exe(ruta);
+    if (chdir(exe.substr(0,exe.rfind('/')).c_str()) != 0) return false;
+    if (!ifstream("telepass.cpp").good() && chdir("..") != 0) return false;
+    if (getcwd(ruta, sizeof(ruta))) cout << "Carpeta de datos: " << ruta << endl;
+#endif
+    return ifstream("telepass.cpp").good() && ifstream("web/index.html").good()
+        && ifstream("web/styles.css").good();
+}
+
+// Para la recuperacion, detenerse si falta un archivo o hay registros incompletos.
+static int cantidadEnDisco(const char* nombre, int tam, int maximo) {
+    ifstream f(nombre, ios::binary);
+    char marca[sizeof(FORMATO_CI)];
+    if (!f.read(marca,sizeof(marca)) || memcmp(marca,FORMATO_CI,sizeof(marca))) {
+        cout << "Falta, no se puede leer o tiene otro formato: " << nombre << endl;
+        return -1;
+    }
+    f.seekg(0,ios::end);
+    streamoff bytes = (streamoff)f.tellg() - (streamoff)sizeof(marca);
+    if (!f || bytes < 0 || bytes % tam || bytes > tam * maximo) {
+        cout << "Tamano incompatible: " << nombre << endl;
+        return -1;
+    }
+    return (int)(bytes/tam);
+}
+
+// Espera datos en varias conexiones. Una conexion vacia del navegador
+// no debe bloquear la solicitud siguiente.
+static SOCKET siguienteCliente(SOCKET servidor) {
+    static vector<SOCKET> pendientes;
+    for (;;) {
+        fd_set lectura;
+        FD_ZERO(&lectura);
+        FD_SET(servidor, &lectura);
+        SOCKET mayor = servidor;
+        for (size_t i=0; i<pendientes.size(); ++i) {
+            FD_SET(pendientes[i], &lectura);
+            if (pendientes[i]>mayor) mayor=pendientes[i];
+        }
+        timeval limite = {3,0};
+        int listos = select((int)mayor+1,&lectura,NULL,NULL,&limite);
+        if (listos <= 0) {
+            for (size_t i=0;i<pendientes.size();++i) closesocket(pendientes[i]);
+            pendientes.clear();
+            continue;
+        }
+        for (size_t i=0;i<pendientes.size();++i) {
+            SOCKET c=pendientes[i];
+            if (FD_ISSET(c,&lectura)) {
+                pendientes.erase(pendientes.begin()+i);
+                return c;
+            }
+        }
+        SOCKET c=accept(servidor,0,0);
+        if (c==INVALID_SOCKET) continue;
+#ifndef _WIN32
+        if (c>=FD_SETSIZE) { closesocket(c); continue; }
+#endif
+        if (pendientes.size()>=32) closesocket(c);
+        else pendientes.push_back(c);
+    }
+}
+
+// Evita guardar una copia desactualizada si se detectan cambios externos.
+static string copiaBinaria(const char* nombre) {
+    ifstream archivo(nombre, ios::binary);
+    ostringstream datos;
+    datos << archivo.rdbuf();
+    return datos.str();
+}
+
 int main() {
+    if (!carpetaProyecto()) {
+        cout << "Compile y ejecute dentro de servidor. Revise la carpeta del proyecto." << endl;
+        return 1;
+    }
+    int nu=cantidadEnDisco(ARCHIVO_USUARIOS,sizeof(Usuario),MAX_USUARIOS);
+    int nt=cantidadEnDisco(ARCHIVO_TRANSACCIONES,sizeof(Transaccion),MAX_TRANSACCIONES);
+    if (nu<0 || nt<0) return 1;
+
 #ifdef _WIN32
     WSADATA datosWinsock;
     if (WSAStartup(MAKEWORD(2, 2), &datosWinsock) != 0) {
@@ -294,8 +397,10 @@ int main() {
 #endif
 
     // Recupera los archivos binarios al iniciar, usando la funcion original.
+    const string inicioU = copiaBinaria(ARCHIVO_USUARIOS);
+    const string inicioT = copiaBinaria(ARCHIVO_TRANSACCIONES);
     cargarArchivos(usuarios, transacciones);
-    if (!archivosCompatibles) return 1;
+    if (!archivosCompatibles || (int)usuarios.size()!=nu || (int)transacciones.size()!=nt) return 1;
     if (leerArchivoWeb("index.html").empty() || leerArchivoWeb("styles.css").empty()) {
         cout << "No se encontro la carpeta web. Ejecute desde la carpeta TELEPASS." << endl;
         return 1;
@@ -322,10 +427,10 @@ int main() {
     memset(&direccion, 0, sizeof(direccion));
     direccion.sin_family = AF_INET;
     direccion.sin_addr.s_addr = inet_addr("127.0.0.1");
-    direccion.sin_port = htons(8080);
+    direccion.sin_port = htons(8081);
 
     if (bind(servidor, reinterpret_cast<sockaddr*>(&direccion), sizeof(direccion)) != 0) {
-        cout << "No se pudo utilizar el puerto 8080. Cierre otras copias de TELEPASS." << endl;
+        cout << "No se pudo utilizar el puerto 8081. Cierre otras copias de TELEPASS." << endl;
         closesocket(servidor);
 #ifdef _WIN32
         WSACleanup();
@@ -342,13 +447,16 @@ int main() {
         return 1;
     }
 
-    cout << "TELEPASS listo. Abra http://127.0.0.1:8080 en el navegador." << endl;
+    cout << "TELEPASS listo. Abra http://127.0.0.1:8081 en el navegador." << endl;
     cout << "Para guardar los datos y cerrar, utilice la opcion 0. Salir." << endl;
 
+#ifdef _WIN32
+    ShellExecuteW(NULL, L"open", L"http://127.0.0.1:8081/", NULL, NULL, SW_SHOWNORMAL);
+#endif
     string ultimoResultado;
     bool seguir = true;
     while (seguir) {
-        SOCKET cliente = accept(servidor, 0, 0);
+        SOCKET cliente = siguienteCliente(servidor);
         if (cliente == INVALID_SOCKET) continue;
 
         #ifdef _WIN32
@@ -387,7 +495,10 @@ int main() {
                 } else {
                     map<string, string> campos = leerCampos(cuerpo);
                     string salida;
-                    if ((opcion == 1 || opcion == 4) &&
+                    if (inicioU != copiaBinaria(ARCHIVO_USUARIOS) ||
+                        inicioT != copiaBinaria(ARCHIVO_TRANSACCIONES))
+                        salida = "Los datos cambiaron fuera del servidor. Guardado bloqueado. Conserve una copia de los archivos y revise los cambios pendientes antes de reiniciar.";
+                    else if ((opcion == 1 || opcion == 4) &&
                         (campos["nombre"].find_first_not_of(" \t") == string::npos || campos["nombre"].size() > 29))
                         salida = "Ingrese un nombre de hasta 29 bytes. Las letras con tilde pueden ocupar dos.";
                     else salida = ejecutar(opcion, entradaPara(opcion, campos));

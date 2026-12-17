@@ -1,440 +1,162 @@
-
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>TELEPASS - Sistema de Gestión</title>
-
-    <link rel="stylesheet" href="/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TELEPASS | Grupo Spupys</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="data:,">
 </head>
-
 <body>
-
-    <!-- ENCABEZADO PRINCIPAL -->
-    <header>
-        <div class="encabezado">
-            <div>
-                <h1>TELEPASS</h1>
-                <p>Sistema de Gestión de Tickets y Transacciones del Teleférico</p>
-            </div>
-
-            <div class="grupo">
-                <span>Grupo Spupys</span>
-                <small>Proyecto académico - SIS-112</small>
-            </div>
-        </div>
-    </header>
-
-    <div class="contenedor">
-
-        <!-- MENU LATERAL -->
-        <nav class="menu">
-
-            <h2>MENÚ PRINCIPAL</h2>
-
-            <a href="#op1">01. Registrar usuario</a>
-
-            <a href="#op2">02. Listar usuarios</a>
-
-            <a href="#op3">03. Buscar usuario</a>
-
-            <a href="#op4">04. Modificar usuario</a>
-
-            <a href="#op5">05. Eliminar usuario</a>
-
-            <a href="#op6">06. Recargar saldo</a>
-
-            <a href="#op7">07. Comprar boletos</a>
-
-            <a href="#op8">08. Consultar historial</a>
-
-            <a href="#op9">09. Calcular total de ventas</a>
-
-            <a href="#op10">10. Reportar ventas por fecha</a>
-
-            <a href="#op0" class="enlace-salir">00. Salir</a>
-
-        </nav>
-
-
-        <!-- CONTENIDO PRINCIPAL -->
-        <main>
-
-            <!-- RESULTADOS GENERADOS POR C++ -->
-            <!--RESULTADO-->
-
-
-            <!-- PRESENTACION -->
-            <section class="bienvenida">
-
-                <h2>Bienvenido a TELEPASS</h2>
-
-                <p>
-                    Sistema destinado a facilitar la gestión de usuarios,
-                    recargas de saldo, compra de boletos y consulta de
-                    transacciones del servicio de transporte por cable.
-                </p>
-
-                <p>
-                    Seleccione una opción del menú para realizar
-                    la operación correspondiente.
-                </p>
-
-            </section>
-
-
-            <!-- 1. REGISTRAR USUARIO -->
-            <section id="op1">
-
-                <h2>1. Registrar usuario</h2>
-
-                <p>Ingrese los datos para registrar un nuevo usuario.</p>
-
-                <form action="/operacion/1" method="POST">
-
-                    <label for="codigo1">Código del usuario:</label>
-                    <input type="number" id="codigo1"
-                           name="codigo" step="1" required>
-
-                    <label for="nombre1">Nombre completo:</label>
-                    <input type="text" id="nombre1"
-                           name="nombre" maxlength="29" required>
-
-                    <button type="submit">Registrar usuario</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 2. LISTAR USUARIOS -->
-            <section id="op2">
-
-                <h2>2. Listar usuarios</h2>
-
-                <p>
-                    Permite visualizar los usuarios registrados,
-                    sus códigos y saldos disponibles.
-                </p>
-
-                <form action="/operacion/2" method="POST">
-
-                    <button type="submit">Mostrar usuarios</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 3. BUSCAR USUARIO -->
-            <section id="op3">
-
-                <h2>3. Buscar usuario</h2>
-
-                <p>Ingrese el código del usuario que desea buscar.</p>
-
-                <form action="/operacion/3" method="POST">
-
-                    <label for="codigo3">Código del usuario:</label>
-                    <input type="number" id="codigo3"
-                           name="codigo" step="1" required>
-
-                    <button type="submit">Buscar usuario</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 4. MODIFICAR USUARIO -->
-            <section id="op4">
-
-                <h2>4. Modificar usuario</h2>
-
-                <p>
-                    Permite actualizar el nombre de un usuario registrado.
-                </p>
-
-                <form action="/operacion/4" method="POST">
-
-                    <label for="codigo4">Código del usuario:</label>
-                    <input type="number" id="codigo4"
-                           name="codigo" step="1" required>
-
-                    <label for="nombre4">Nuevo nombre:</label>
-                    <input type="text" id="nombre4"
-                           name="nombre" maxlength="29" required>
-
-                    <button type="submit">Modificar usuario</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 5. ELIMINAR USUARIO -->
-            <section id="op5">
-
-                <h2>5. Eliminar usuario</h2>
-
-                <p>
-                    Ingrese el código del usuario que desea eliminar.
-                    No se permitirá eliminar usuarios con transacciones asociadas.
-                </p>
-
-                <form action="/operacion/5" method="POST">
-
-                    <label for="codigo5">Código del usuario:</label>
-                    <input type="number" id="codigo5"
-                           name="codigo" step="1" required>
-
-                    <button type="submit">Eliminar usuario</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 6. RECARGAR SALDO -->
-            <section id="op6">
-
-                <h2>6. Recargar saldo</h2>
-
-                <p>
-                    Permite agregar dinero al saldo de un usuario
-                    y registrar la fecha de la operación.
-                </p>
-
-                <form action="/operacion/6" method="POST">
-
-                    <label for="codigo6">Código del usuario:</label>
-                    <input type="number" id="codigo6"
-                           name="codigo" step="1" required>
-
-                    <label for="monto6">Monto de recarga (Bs):</label>
-                    <input type="number" id="monto6"
-                           name="monto" step="0.01" required>
-
-                    <h3>Fecha de la operación</h3>
-
-                    <div class="fecha">
-
-                        <label for="dia6">
-                            Día
-                            <input type="number" id="dia6"
-                                   name="dia" step="1" required>
-                        </label>
-
-                        <label for="mes6">
-                            Mes
-                            <input type="number" id="mes6"
-                                   name="mes" step="1" required>
-                        </label>
-
-                        <label for="anio6">
-                            Año
-                            <input type="number" id="anio6"
-                                   name="anio" step="1" required>
-                        </label>
-
-                    </div>
-
-                    <button type="submit">Realizar recarga</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 7. COMPRAR BOLETOS -->
-            <section id="op7">
-
-                <h2>7. Comprar boletos</h2>
-
-                <p>
-                    Permite comprar boletos según el tipo de viaje
-                    y la cantidad solicitada.
-                </p>
-
-                <form action="/operacion/7" method="POST">
-
-                    <label for="codigo7">Código del usuario:</label>
-                    <input type="number" id="codigo7"
-                           name="codigo" step="1" required>
-
-                    <label for="cantidad7">Cantidad de boletos:</label>
-                    <input type="number" id="cantidad7"
-                           name="cantidad" step="1" required>
-
-                    <label for="tipo7">Tipo de viaje:</label>
-
-                    <select id="tipo7" name="tipo" required>
-
-                        <option value="I">
-                            Viaje inicial - Bs 3
-                        </option>
-
-                        <option value="T">
-                            Transbordo - Bs 2
-                        </option>
-
-                    </select>
-
-                    <h3>Fecha de la operación</h3>
-
-                    <div class="fecha">
-
-                        <label for="dia7">
-                            Día
-                            <input type="number" id="dia7"
-                                   name="dia" step="1" required>
-                        </label>
-
-                        <label for="mes7">
-                            Mes
-                            <input type="number" id="mes7"
-                                   name="mes" step="1" required>
-                        </label>
-
-                        <label for="anio7">
-                            Año
-                            <input type="number" id="anio7"
-                                   name="anio" step="1" required>
-                        </label>
-
-                    </div>
-
-                    <button type="submit">Comprar boletos</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 8. CONSULTAR HISTORIAL -->
-            <section id="op8">
-
-                <h2>8. Consultar historial</h2>
-
-                <p>
-                    Permite consultar las compras y recargas
-                    realizadas por un usuario.
-                </p>
-
-                <form action="/operacion/8" method="POST">
-
-                    <label for="codigo8">Código del usuario:</label>
-                    <input type="number" id="codigo8"
-                           name="codigo" step="1" required>
-
-                    <button type="submit">Consultar historial</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 9. CALCULAR TOTAL DE VENTAS -->
-            <section id="op9">
-
-                <h2>9. Calcular total de ventas</h2>
-
-                <p>
-                    Calcula el importe total de las compras
-                    de boletos registradas en el sistema.
-                </p>
-
-                <form action="/operacion/9" method="POST">
-
-                    <button type="submit">Calcular ventas</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 10. REPORTAR VENTAS POR FECHA -->
-            <section id="op10">
-
-                <h2>10. Reportar ventas por fecha</h2>
-
-                <p>
-                    Permite consultar la cantidad de boletos vendidos
-                    y el monto total de ventas en una fecha determinada.
-                </p>
-
-                <form action="/operacion/10" method="POST">
-
-                    <h3>Fecha de consulta</h3>
-
-                    <div class="fecha">
-
-                        <label for="dia10">
-                            Día
-                            <input type="number" id="dia10"
-                                   name="dia" step="1" required>
-                        </label>
-
-                        <label for="mes10">
-                            Mes
-                            <input type="number" id="mes10"
-                                   name="mes" step="1" required>
-                        </label>
-
-                        <label for="anio10">
-                            Año
-                            <input type="number" id="anio10"
-                                   name="anio" step="1" required>
-                        </label>
-
-                    </div>
-
-                    <button type="submit">Generar reporte</button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 0. SALIR -->
-            <section id="op0">
-
-                <h2>0. Salir del sistema</h2>
-
-                <p>
-                    Esta opción guarda la información de los usuarios
-                    y las transacciones en sus respectivos archivos binarios
-                    antes de finalizar el programa.
-                </p>
-
-                <form action="/operacion/0" method="POST">
-
-                    <button type="submit" class="salir">
-                        Guardar y salir
-                    </button>
-
-                </form>
-
-            </section>
-
-
-            <!-- PIE DE PAGINA -->
-            <footer>
-
-                <p><strong>TELEPASS</strong></p>
-
-                <p>Grupo Spupys - SIS-112 Programación I</p>
-
-                <p>Sistema académico de gestión de tickets y transacciones.</p>
-
-            </footer>
-
-        </main>
-
+  <header>
+    <div>
+      <h1>TELEPASS</h1>
+      <p>Sistema de Gestión de Tickets y Transacciones del Teleférico</p>
     </div>
+    <strong>Grupo Spupys</strong>
+  </header>
 
+  <div class="contenedor">
+    <nav class="menu" aria-label="Menú principal">
+      <a href="/">Inicio</a>
+      <a href="#op1">1. Registrar usuario</a>
+      <a href="#op2">2. Listar usuarios</a>
+      <a href="#op3">3. Buscar usuario</a>
+      <a href="#op4">4. Modificar usuario</a>
+      <a href="#op5">5. Eliminar usuario</a>
+      <a href="#op6">6. Recargar saldo</a>
+      <a href="#op7">7. Comprar boletos</a>
+      <a href="#op8">8. Consultar historial</a>
+      <a href="#op9">9. Calcular total de ventas</a>
+      <a href="#op10">10. Reportar ventas por fecha</a>
+      <a href="#op0">0. Salir</a>
+    </nav>
+
+    <main>
+      <!--RESULTADO-->
+      <section class="bienvenida">
+        <h2>Bienvenido a TELEPASS</h2>
+        <p>Selecciona una opción del menú para comenzar.</p>
+        <p>Para conservar los cambios, utiliza <b>0. Salir</b> y luego <b>Guardar y salir</b>.</p>
+      </section>
+
+      <section class="operacion" id="op1">
+        <h2>Registrar usuario</h2>
+        <form method="post" action="/operacion/1">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <label>Nombre completo<input name="nombre" maxlength="29" required></label>
+          <button type="submit">Registrar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op2">
+        <h2>Listar usuarios</h2>
+        <form method="post" action="/operacion/2">
+          <button type="submit">Listar usuarios</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op3">
+        <h2>Buscar usuario</h2>
+        <form method="post" action="/operacion/3">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <button type="submit">Buscar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op4">
+        <h2>Modificar usuario</h2>
+        <form method="post" action="/operacion/4">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <label>Nuevo nombre<input name="nombre" maxlength="29" required></label>
+          <button type="submit">Modificar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op5">
+        <h2>Eliminar usuario</h2>
+        <form method="post" action="/operacion/5">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <button type="submit">Eliminar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op6">
+        <h2>Recargar saldo</h2>
+        <form method="post" action="/operacion/6">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <label>Monto (Bs)<input type="number" name="monto" min="0.01" step="0.01" required></label>
+          <div class="fecha">
+            <label>Día<input name="dia" type="number" min="1" max="31" required></label>
+            <label>Mes<input name="mes" type="number" min="1" max="12" required></label>
+            <label>Año<input name="anio" type="number" min="1" max="9999" required></label>
+          </div>
+          <button type="submit">Recargar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op7">
+        <h2>Comprar boletos</h2>
+        <form method="post" action="/operacion/7">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <label>Cantidad de boletos<input type="number" name="cantidad" min="1" max="2147483647" required></label>
+          <label>Tipo de viaje
+            <select name="tipo">
+              <option value="I">Inicial (Bs 3)</option>
+              <option value="T">Transbordo (Bs 2)</option>
+            </select>
+          </label>
+          <div class="fecha">
+            <label>Día<input name="dia" type="number" min="1" max="31" required></label>
+            <label>Mes<input name="mes" type="number" min="1" max="12" required></label>
+            <label>Año<input name="anio" type="number" min="1" max="9999" required></label>
+          </div>
+          <button type="submit">Comprar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op8">
+        <h2>Consultar historial</h2>
+        <form method="post" action="/operacion/8">
+          <label>Cédula de identidad (CI)<input name="ci" type="text" maxlength="99" placeholder="Ej. 1234567 o 1234567 - 1A" required></label>
+          <small>Ingresa de 5 a 10 dígitos y añade el complemento si corresponde.</small>
+          <button type="submit">Consultar</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op9">
+        <h2>Calcular total de ventas</h2>
+        <form method="post" action="/operacion/9">
+          <button type="submit">Calcular total</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op10">
+        <h2>Reportar ventas por fecha</h2>
+        <form method="post" action="/operacion/10">
+          <div class="fecha">
+            <label>Día<input name="dia" type="number" min="1" max="31" required></label>
+            <label>Mes<input name="mes" type="number" min="1" max="12" required></label>
+            <label>Año<input name="anio" type="number" min="1" max="9999" required></label>
+          </div>
+          <button type="submit">Generar reporte</button>
+        </form>
+      </section>
+
+      <section class="operacion" id="op0">
+        <h2>Salir</h2>
+        <form method="post" action="/operacion/0">
+          <p>Se guardarán los usuarios y las transacciones en los archivos binarios y se cerrará el servidor local.</p>
+          <button type="submit">Guardar y salir</button>
+        </form>
+      </section>
+    </main>
+  </div>
 </body>
 </html>

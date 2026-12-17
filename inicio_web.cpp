@@ -14,6 +14,11 @@
     #include <netinet/in.h>
     #include <arpa/inet.h>
     #include <unistd.h>
+#include <sys/wait.h>
+#include <signal.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
     #include <sys/select.h>
     typedef int SOCKET;
     #define closesocket close
@@ -305,9 +310,14 @@ static bool carpetaProyecto() {
         cout << "Carpeta de datos: " << texto << endl;
 #else
     char ruta[4096];
+#ifdef __APPLE__
+    uint32_t largoRuta = sizeof(ruta);
+    if (_NSGetExecutablePath(ruta, &largoRuta) != 0) return false;
+#else
     ssize_t n = readlink("/proc/self/exe", ruta, sizeof(ruta)-1);
     if (n <= 0 || n >= (ssize_t)sizeof(ruta)-1) return false;
     ruta[n] = 0;
+#endif
     string exe(ruta);
     if (chdir(exe.substr(0,exe.rfind('/')).c_str()) != 0) return false;
     if (!ifstream("telepass.cpp").good() && chdir("..") != 0) return false;
@@ -379,11 +389,24 @@ static string copiaBinaria(const char* nombre) {
     return datos.str();
 }
 
-int main() {
+int main(int argc, char** argv) {
     if (!carpetaProyecto()) {
         cout << "Compile y ejecute dentro de servidor. Revise la carpeta del proyecto." << endl;
         return 1;
     }
+    if(argc==2 && string(argv[1])=="--consola") return telepass_consola();
+    ifstream pruebaU(ARCHIVO_USUARIOS,ios::binary), pruebaT(ARCHIVO_TRANSACCIONES,ios::binary);
+    if(!pruebaU && !pruebaT) {
+        // Crear una pareja vacia solo en una carpeta sin archivos de datos.
+#ifdef _WIN32
+        if(GetFileAttributesA(ARCHIVO_USUARIOS)!=INVALID_FILE_ATTRIBUTES || GetLastError()!=ERROR_FILE_NOT_FOUND) return 1;
+        if(GetFileAttributesA(ARCHIVO_TRANSACCIONES)!=INVALID_FILE_ATTRIBUTES || GetLastError()!=ERROR_FILE_NOT_FOUND) return 1;
+#else
+        if(access(ARCHIVO_USUARIOS,F_OK)==0 || access(ARCHIVO_TRANSACCIONES,F_OK)==0) return 1;
+#endif
+        guardarArchivos(usuarios,transacciones);
+    }
+    pruebaU.close(); pruebaT.close();
     int nu=cantidadEnDisco(ARCHIVO_USUARIOS,sizeof(Usuario),MAX_USUARIOS);
     int nt=cantidadEnDisco(ARCHIVO_TRANSACCIONES,sizeof(Transaccion),MAX_TRANSACCIONES);
     if (nu<0 || nt<0) return 1;
@@ -397,8 +420,6 @@ int main() {
 #endif
 
     // Recupera los archivos binarios al iniciar, usando la funcion original.
-    const string inicioU = copiaBinaria(ARCHIVO_USUARIOS);
-    const string inicioT = copiaBinaria(ARCHIVO_TRANSACCIONES);
     cargarArchivos(usuarios, transacciones);
     if (!archivosCompatibles || (int)usuarios.size()!=nu || (int)transacciones.size()!=nt) return 1;
     if (leerArchivoWeb("index.html").empty() || leerArchivoWeb("styles.css").empty()) {
@@ -447,12 +468,13 @@ int main() {
         return 1;
     }
 
-    cout << "TELEPASS listo. Abra http://127.0.0.1:8081 en el navegador." << endl;
-    cout << "Para guardar los datos y cerrar, utilice la opcion 0. Salir." << endl;
-
+    cout << "TELEPASS listo. Abra http://127.0.0.1:8081/ y mantenga esta ventana abierta." << endl;
 #ifdef _WIN32
-    ShellExecuteW(NULL, L"open", L"http://127.0.0.1:8081/", NULL, NULL, SW_SHOWNORMAL);
+    ShellExecuteW(NULL,L"open",L"http://127.0.0.1:8081/",NULL,NULL,SW_SHOWNORMAL);
+#else
+    signal(SIGPIPE,SIG_IGN);
 #endif
+    bool listado = false;
     string ultimoResultado;
     bool seguir = true;
     while (seguir) {
@@ -471,7 +493,30 @@ int main() {
             string metodo, ruta;
             primeraLinea >> metodo >> ruta;
 
-            if (metodo == "GET" && ruta == "/resultado") {
+            // Recargar los archivos al consultar o enviar un formulario.
+            bool refrescar = metodo == "GET" && (ruta=="/usuarios" || (ruta == "/resultado" && listado));
+            bool datosOK = true;
+            string inicioU, inicioT;
+            if (metodo == "POST" || refrescar) {
+                inicioU = copiaBinaria(ARCHIVO_USUARIOS);
+                inicioT = copiaBinaria(ARCHIVO_TRANSACCIONES);
+                nu = cantidadEnDisco(ARCHIVO_USUARIOS,sizeof(Usuario),MAX_USUARIOS);
+                nt = cantidadEnDisco(ARCHIVO_TRANSACCIONES,sizeof(Transaccion),MAX_TRANSACCIONES);
+                datosOK = nu >= 0 && nt >= 0;
+                if (datosOK) {
+                    cargarArchivos(usuarios,transacciones);
+                    datosOK = archivosCompatibles && (int)usuarios.size()==nu &&
+                        (int)transacciones.size()==nt &&
+                        inicioU==copiaBinaria(ARCHIVO_USUARIOS) &&
+                        inicioT==copiaBinaria(ARCHIVO_TRANSACCIONES);
+                }
+            }
+            if (!datosOK) {
+                responder(cliente,"text/plain","Revise los dos archivos de datos. Si la consola esta guardando, espere y vuelva a consultar.");
+            } else if (metodo=="GET" && ruta=="/usuarios") {
+                responder(cliente,"text/html",pagina("<section id='resultado'><h2>Usuarios registrados</h2><pre>"+esc(ejecutar(2,""))+"</pre></section>"));
+            } else if (metodo == "GET" && ruta == "/resultado") {
+                if (listado) ultimoResultado = "<section id='resultado'><h2>Listar usuarios</h2><pre>" + esc(ejecutar(2,"")) + "</pre></section>";
                 responder(cliente, "text/html", pagina(ultimoResultado));
             } else if (metodo == "GET" && ruta == "/") {
                 string html = pagina("");
@@ -495,18 +540,32 @@ int main() {
                 } else {
                     map<string, string> campos = leerCampos(cuerpo);
                     string salida;
-                    if (inicioU != copiaBinaria(ARCHIVO_USUARIOS) ||
-                        inicioT != copiaBinaria(ARCHIVO_TRANSACCIONES))
-                        salida = "Los datos cambiaron fuera del servidor. Guardado bloqueado. Conserve una copia de los archivos y revise los cambios pendientes antes de reiniciar.";
-                    else if ((opcion == 1 || opcion == 4) &&
+                    listado = opcion == 2;
+                    if ((opcion == 1 || opcion == 4) &&
                         (campos["nombre"].find_first_not_of(" \t") == string::npos || campos["nombre"].size() > 29))
                         salida = "Ingrese un nombre de hasta 29 bytes. Las letras con tilde pueden ocupar dos.";
+                    else if (opcion == 0) salida = "Servidor cerrado. Los cambios web se guardan en cada operacion.";
                     else salida = ejecutar(opcion, entradaPara(opcion, campos));
+                    // Solo guardar operaciones que realmente modificaron los vectores.
+                    bool cambio = nu != (int)usuarios.size() || nt != (int)transacciones.size();
+                    if (opcion == 4 && !cambio && nu > 0)
+                        cambio = memcmp(&usuarios[0], inicioU.data()+sizeof(FORMATO_CI),
+                                        nu*sizeof(Usuario)) != 0;
+                    if (cambio && opcion != 0) {
+                        if (inicioU != copiaBinaria(ARCHIVO_USUARIOS) ||
+                            inicioT != copiaBinaria(ARCHIVO_TRANSACCIONES))
+                            salida = "Los archivos cambiaron. Operacion cancelada. Vuelva a consultar.";
+                        else {
+                            string aviso = ejecutar(0,"");
+                            if (aviso.find("Usuarios guardados correctamente") == string::npos ||
+                                aviso.find("Transacciones guardadas correctamente") == string::npos)
+                                salida = "Error al guardar. Revise los archivos.\n" + aviso;
+                            else salida += "\nCambios guardados.";
+                        }
+                    }
                     string contenido = "<pre>" + esc(salida) + "</pre>";
 
-                    bool guardado = opcion == 0 &&
-                        salida.find("Usuarios guardados correctamente") != string::npos &&
-                        salida.find("Transacciones guardadas correctamente") != string::npos;
+                    bool guardado = opcion == 0;
                     if (guardado) {
                         string cierre = "<!doctype html><html lang='es'><meta charset='utf-8'>"
                             "<title>TELEPASS</title><style>" + leerArchivoWeb("styles.css") +

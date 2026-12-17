@@ -5,18 +5,21 @@
 #include <limits>
 #include <iomanip>
 #include <cctype>
+#include <cstdio>
 
 using namespace std;
 
+const int TAM_CI = 21; // 20 caracteres y el terminador nulo
+
 struct Usuario {
-    int codigo;
+    char ci[TAM_CI];
     char nombre[30];
     double saldo;
 };
 
 struct Transaccion {
     int codigoTransaccion;
-    int codigoUsuario;
+    char ciUsuario[TAM_CI];
     char tipoOperacion;
     char tipoViaje;
     int cantidadBoletos;
@@ -27,13 +30,20 @@ struct Transaccion {
     int anio;
 };
 
+const char ERROR_CI[] =
+    "CI invalido. Ingrese de 5 a 10 digitos, sin contar el complemento.\n"
+    "El numero no puede contener solo ceros. Ejemplo: 1234567 o 1234567 - 1A.";
 const int MAX_USUARIOS = 100;
 const int MAX_TRANSACCIONES = 1000;
 const char ARCHIVO_USUARIOS[] = "usuarios.dat";
 const char ARCHIVO_TRANSACCIONES[] = "transacciones.dat";
+// Identifica los archivos del nuevo formato con CI.
+const char FORMATO_CI[] = "TPCIv1";
+bool archivosCompatibles = true;
 const int diasPorMes[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 // Prototipos de archivos
+bool verificarFormatoCI(ifstream& archivo);
 void cargarArchivos(vector<Usuario>& usuarios, vector<Transaccion>& transacciones);
 void guardarArchivos(const vector<Usuario>& usuarios, const vector<Transaccion>& transacciones);
 
@@ -47,30 +57,31 @@ void gestionarModuloReportes(int opcion, const vector<Transaccion>& transaccione
 
 // Prototipos de usuarios
 void leerDatosUsuario(Usuario& usuario);
-bool existeUsuario(const vector<Usuario>& usuarios, int codigo);
+bool existeUsuario(const vector<Usuario>& usuarios, const char ci[]);
 void registrarUsuario(vector<Usuario>& usuarios);
 void listarUsuarios(const vector<Usuario>& usuarios);
-void leerCodigoUsuario(int& codigoUsuario);
-int buscarUsuario(const vector<Usuario>& usuarios, int codigo);
-int buscarUsuarioRecursivo(const vector<Usuario>& usuarios, int codigo, int posicion);
+bool validarCI(const char ci[]);
+void leerCIUsuario(char ciUsuario[]);
+int buscarUsuario(const vector<Usuario>& usuarios, const char ci[]);
+int buscarUsuarioRecursivo(const vector<Usuario>& usuarios, const char ci[], int posicion);
 void mostrarUsuario(const Usuario& usuario);
 void consultarUsuario(const vector<Usuario>& usuarios);
 void leerNuevosDatos(Usuario& usuario);
 void modificarUsuario(vector<Usuario>& usuarios);
-bool tieneTransacciones(const vector<Transaccion>& transacciones, int codigoUsuario);
+bool tieneTransacciones(const vector<Transaccion>& transacciones, const char ciUsuario[]);
 void eliminarUsuario(vector<Usuario>& usuarios, const vector<Transaccion>& transacciones);
 
 // Prototipos de operaciones
-void leerDatosRecarga(int& codigoUsuario, double& monto);
+void leerDatosRecarga(char ciUsuario[], double& monto);
 bool validarRecarga(double monto);
 void actualizarSaldo(Usuario& usuario, double monto, char tipoOperacion);
 int generarCodigoTransaccion(const vector<Transaccion>& transacciones);
-Transaccion crearTransaccion(int codigoTransaccion, int codigoUsuario, char tipoOperacion,
+Transaccion crearTransaccion(int codigoTransaccion, const char ciUsuario[], char tipoOperacion,
                              char tipoViaje, int cantidadBoletos, double tarifaAplicada,
                              double monto, int dia, int mes, int anio);
 void registrarTransaccion(vector<Transaccion>& transacciones, const Transaccion& transaccion);
 void recargarSaldo(vector<Usuario>& usuarios, vector<Transaccion>& transacciones);
-void leerDatosCompra(int& codigoUsuario, int& cantidadBoletos, char& tipoViaje);
+void leerDatosCompra(char ciUsuario[], int& cantidadBoletos, char& tipoViaje);
 bool validarCompra(const Usuario& usuario, int cantidadBoletos, char tipoViaje, const double tarifas[2]);
 double calcularCostoCompra(int cantidadBoletos, char tipoViaje, const double tarifas[2]);
 void comprarBoletos(vector<Usuario>& usuarios, vector<Transaccion>& transacciones, const double tarifas[2]);
@@ -80,7 +91,7 @@ void leerFecha(int& dia, int& mes, int& anio);
 bool validarFecha(int dia, int mes, int anio);
 bool esBisiesto(int anio);
 void consultarHistorial(const vector<Transaccion>& transacciones);
-void mostrarHistorial(const vector<Transaccion>& transacciones, int codigoUsuario);
+void mostrarHistorial(const vector<Transaccion>& transacciones, const char ciUsuario[]);
 double calcularTotalVentas(const vector<Transaccion>& transacciones);
 void mostrarTotalVentas(double total);
 void reportarVentasFecha(const vector<Transaccion>& transacciones);
@@ -93,6 +104,7 @@ int main() {
     const double tarifas[2] = {3.00, 2.00};
 
     cargarArchivos(usuarios, transacciones);
+    if (!archivosCompatibles) return 1;
     gestionarMenuPrincipal(usuarios, transacciones, tarifas);
     guardarArchivos(usuarios, transacciones);
 
@@ -100,11 +112,33 @@ int main() {
 }
 
 // ================= ARCHIVOS BINARIOS =================
+// Un archivo vacio es compatible. Si contiene datos, debe tener
+// la marca del formato nuevo antes de los registros binarios.
+bool verificarFormatoCI(ifstream& archivo) {
+    if (!archivo) return true;
+    if (archivo.peek() == EOF) return true;
+    char marca[sizeof(FORMATO_CI)];
+    return archivo.read(marca, sizeof(marca)) &&
+           memcmp(marca, FORMATO_CI, sizeof(marca)) == 0;
+}
+
 void cargarArchivos(vector<Usuario>& usuarios, vector<Transaccion>& transacciones) {
     usuarios.clear();
     transacciones.clear();
 
     ifstream archivoUsuarios(ARCHIVO_USUARIOS, ios::binary);
+    ifstream archivoTransacciones(ARCHIVO_TRANSACCIONES, ios::binary);
+
+    if (!verificarFormatoCI(archivoUsuarios) ||
+        !verificarFormatoCI(archivoTransacciones)) {
+        archivosCompatibles = false;
+        cout << "\nLos archivos binarios pertenecen a otro formato o estan danados." << endl;
+        cout << "Conserve una copia de los archivos .dat anteriores fuera de la carpeta del programa." << endl;
+        cout << "No se sobrescribiran los archivos existentes." << endl;
+        return;
+    }
+    archivosCompatibles = true;
+
     if (archivoUsuarios) {
         Usuario usuario;
         while (usuarios.size() < MAX_USUARIOS &&
@@ -112,9 +146,10 @@ void cargarArchivos(vector<Usuario>& usuarios, vector<Transaccion>& transaccione
             usuarios.push_back(usuario);
         }
         archivoUsuarios.close();
+    } else if (!archivoUsuarios.is_open()) {
+        cout << "No existe el archivo de usuarios o no se pudo abrir." << endl;
     }
 
-    ifstream archivoTransacciones(ARCHIVO_TRANSACCIONES, ios::binary);
     if (archivoTransacciones) {
         Transaccion transaccion;
         while (transacciones.size() < MAX_TRANSACCIONES &&
@@ -122,6 +157,8 @@ void cargarArchivos(vector<Usuario>& usuarios, vector<Transaccion>& transaccione
             transacciones.push_back(transaccion);
         }
         archivoTransacciones.close();
+    } else if (!archivoTransacciones.is_open()) {
+        cout << "No existe el archivo de transacciones o no se pudo abrir." << endl;
     }
 
     cout << "\nDatos recuperados desde los archivos binarios." << endl;
@@ -130,6 +167,10 @@ void cargarArchivos(vector<Usuario>& usuarios, vector<Transaccion>& transaccione
 }
 
 void guardarArchivos(const vector<Usuario>& usuarios, const vector<Transaccion>& transacciones) {
+    if (!archivosCompatibles) {
+        cout << "No se guardaron los datos para proteger los archivos anteriores." << endl;
+        return;
+    }
     if (usuarios.size() > MAX_USUARIOS) {
         cout << "Se supero el limite de usuarios. No se guardaron los archivos." << endl;
         return;
@@ -148,7 +189,9 @@ void guardarArchivos(const vector<Usuario>& usuarios, const vector<Transaccion>&
         cout << "Error al abrir el archivo de usuarios." << endl;
         usuariosGuardados = false;
     } else {
-        for (int i = 0; i < (int)usuarios.size(); i++) {
+        archivoUsuarios.write(FORMATO_CI, sizeof(FORMATO_CI));
+        if (!archivoUsuarios) usuariosGuardados = false;
+        for (int i = 0; i < (int)usuarios.size() && usuariosGuardados; i++) {
             archivoUsuarios.write((const char*)&usuarios[i], sizeof(Usuario));
             if (!archivoUsuarios) {
                 usuariosGuardados = false;
@@ -164,7 +207,9 @@ void guardarArchivos(const vector<Usuario>& usuarios, const vector<Transaccion>&
         cout << "Error al abrir el archivo de transacciones." << endl;
         transaccionesGuardadas = false;
     } else {
-        for (int i = 0; i < (int)transacciones.size(); i++) {
+        archivoTransacciones.write(FORMATO_CI, sizeof(FORMATO_CI));
+        if (!archivoTransacciones) transaccionesGuardadas = false;
+        for (int i = 0; i < (int)transacciones.size() && transaccionesGuardadas; i++) {
             archivoTransacciones.write((const char*)&transacciones[i], sizeof(Transaccion));
             if (!archivoTransacciones) {
                 transaccionesGuardadas = false;
@@ -265,16 +310,12 @@ void gestionarModuloReportes(int opcion, const vector<Transaccion>& transaccione
 
 // ================= REGISTRO Y LISTADO DE USUARIOS =================
 void leerDatosUsuario(Usuario& usuario) {
-    cout << "Ingrese codigo del usuario: ";
-    if (!(cin >> usuario.codigo)) {
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        usuario.codigo = 0;
+    leerCIUsuario(usuario.ci);
+    if (usuario.ci[0] == '\0') {
         usuario.nombre[0] = '\0';
         return;
     }
 
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
     cout << "Ingrese nombre completo: ";
     cin.getline(usuario.nombre, 30);
     if (cin.fail()) {
@@ -284,9 +325,9 @@ void leerDatosUsuario(Usuario& usuario) {
     }
 }
 
-bool existeUsuario(const vector<Usuario>& usuarios, int codigo) {
+bool existeUsuario(const vector<Usuario>& usuarios, const char ci[]) {
     for (int i = 0; i < (int)usuarios.size(); i++) {
-        if (usuarios[i].codigo == codigo) return true;
+        if (strcmp(usuarios[i].ci, ci) == 0) return true;
     }
     return false;
 }
@@ -297,16 +338,16 @@ void registrarUsuario(vector<Usuario>& usuarios) {
         return;
     }
 
-    Usuario nuevo;
+    Usuario nuevo = {};
     leerDatosUsuario(nuevo);
 
-    if (nuevo.codigo <= 0) {
-        cout << "El codigo debe ser mayor que cero." << endl;
+    if (nuevo.ci[0] == '\0') {
+        cout << ERROR_CI << endl;
         return;
     }
 
-    if (existeUsuario(usuarios, nuevo.codigo)) {
-        cout << "El codigo ya se encuentra registrado." << endl;
+    if (existeUsuario(usuarios, nuevo.ci)) {
+        cout << "El CI ya se encuentra registrado." << endl;
         return;
     }
 
@@ -325,7 +366,7 @@ void registrarUsuario(vector<Usuario>& usuarios) {
     cout << "\n====================================" << endl;
     cout << " USUARIO REGISTRADO CORRECTAMENTE" << endl;
     cout << "====================================" << endl;
-    cout << "Codigo: " << nuevo.codigo << endl;
+    cout << "CI: " << nuevo.ci << endl;
     cout << "Nombre: " << nuevo.nombre << endl;
     cout << "Saldo inicial: Bs " << fixed << setprecision(2) << nuevo.saldo << endl;
 }
@@ -338,64 +379,123 @@ void listarUsuarios(const vector<Usuario>& usuarios) {
         return;
     }
 
-    cout << "\n========================================================\n";
-    cout << "              LISTADO DE USUARIOS TELEPASS\n";
-    cout << "========================================================\n";
-    cout << "\nCODIGO\t\tNOMBRE\t\t\tSALDO\n";
-    cout << "--------------------------------------------------------\n";
+    // Reservamos espacio para el CI completo y para nombres de hasta 29 caracteres.
+    const int anchoCI = 22;
+    const int anchoNombre = 31;
+    const int anchoSaldo = 15;
+    ios::fmtflags formatoAnterior = cout.flags();
+    streamsize precisionAnterior = cout.precision();
+
+    cout << "\n====================================================================\n";
+    cout << "                    LISTADO DE USUARIOS TELEPASS\n";
+    cout << "====================================================================\n";
+    cout << left << setw(anchoCI) << "CI"
+         << setw(anchoNombre) << "NOMBRE"
+         << right << setw(anchoSaldo) << "SALDO (Bs)" << '\n';
+    cout << "--------------------------------------------------------------------\n";
 
     double totalSaldo = 0;
     for (int i = 0; i < (int)usuarios.size(); i++) {
-        cout << usuarios[i].codigo << "\t\t" << usuarios[i].nombre << "\t\tBs "
-             << fixed << setprecision(2) << usuarios[i].saldo << endl;
+        cout << left << setw(anchoCI) << usuarios[i].ci
+             << setw(anchoNombre) << usuarios[i].nombre
+             << right << fixed << setprecision(2)
+             << setw(anchoSaldo) << usuarios[i].saldo << '\n';
         totalSaldo += usuarios[i].saldo;
     }
 
-    cout << "--------------------------------------------------------\n";
+    cout << "--------------------------------------------------------------------\n";
     cout << "Cantidad de usuarios registrados: " << usuarios.size() << endl;
     cout << "Saldo total de los usuarios: Bs " << fixed << setprecision(2) << totalSaldo << endl;
-    cout << "========================================================\n";
+    cout << "====================================================================\n";
+    cout.flags(formatoAnterior);
+    cout.precision(precisionAnterior);
 }
 
 // ================= BUSQUEDA Y MODIFICACION =================
-void leerCodigoUsuario(int& codigoUsuario) {
-    cout << "Ingrese el codigo del usuario: ";
-    while (!(cin >> codigoUsuario)) {
-        if (cin.eof()) {
-            codigoUsuario = -1;
-            return;
-        }
+// Regla de TELEPASS: contar solo los digitos anteriores al guion.
+bool validarCI(const char ci[]) {
+    int i = 0;
+    bool hayDigitoNoCero = false;
+    while (ci[i] >= '0' && ci[i] <= '9') {
+        if (ci[i] != '0') hayDigitoNoCero = true;
+        i++;
+    }
+    if (i < 5 || i > 10 || !hayDigitoNoCero) return false;
+
+    // Un CI sin complemento tambien es valido.
+    if (ci[i] == '\0') return true;
+    if (ci[i] != '-') return false;
+    i++;
+
+    // Si existe guion, tiene que existir un complemento.
+    if (ci[i] == '\0') return false;
+
+    for (; ci[i] != '\0'; i++) {
+        bool numero = ci[i] >= '0' && ci[i] <= '9';
+        bool letra = ci[i] >= 'A' && ci[i] <= 'Z';
+        if (!numero && !letra) return false;
+    }
+    return true;
+}
+
+// Acepta espacios alrededor del guion y guarda el CI en mayusculas.
+// Ejemplo: "1234567 - 1a" se guarda como "1234567-1A".
+void leerCIUsuario(char ciUsuario[]) {
+    char entrada[100];
+    ciUsuario[0] = '\0';
+    cout << "Ingrese el CI completo (con complemento si corresponde): ";
+    if (!cin.getline(entrada, sizeof(entrada))) {
         cin.clear();
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Ingrese un numero valido: ";
+        return;
     }
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    int i = 0, j = 0;
+    while (entrada[i] == ' ') i++;
+    while (entrada[i] != '\0') {
+        if (entrada[i] == ' ') {
+            while (entrada[i] == ' ') i++;
+            if (entrada[i] == '\0') break;
+            // Evita unir digitos o letras separados por espacios.
+            if (entrada[i] != '-' && (j == 0 || ciUsuario[j - 1] != '-')) {
+                ciUsuario[0] = '\0';
+                return;
+            }
+        }
+        if (j >= TAM_CI - 1) {
+            ciUsuario[0] = '\0';
+            return;
+        }
+        ciUsuario[j++] = (char)toupper((unsigned char)entrada[i++]);
+    }
+    ciUsuario[j] = '\0';
+    if (!validarCI(ciUsuario)) ciUsuario[0] = '\0';
 }
 
-int buscarUsuarioRecursivo(const vector<Usuario>& usuarios, int codigo, int posicion) {
+int buscarUsuarioRecursivo(const vector<Usuario>& usuarios, const char ci[], int posicion) {
     if (posicion >= (int)usuarios.size()) return -1;
-    if (usuarios[posicion].codigo == codigo) return posicion;
-    return buscarUsuarioRecursivo(usuarios, codigo, posicion + 1);
+    if (strcmp(usuarios[posicion].ci, ci) == 0) return posicion;
+    return buscarUsuarioRecursivo(usuarios, ci, posicion + 1);
 }
 
-int buscarUsuario(const vector<Usuario>& usuarios, int codigo) {
-    return buscarUsuarioRecursivo(usuarios, codigo, 0);
+int buscarUsuario(const vector<Usuario>& usuarios, const char ci[]) {
+    return buscarUsuarioRecursivo(usuarios, ci, 0);
 }
 
 void mostrarUsuario(const Usuario& usuario) {
-    cout << "Codigo: " << usuario.codigo
+    cout << "CI: " << usuario.ci
          << " | Nombre: " << usuario.nombre
          << " | Saldo: Bs " << fixed << setprecision(2) << usuario.saldo << "\n";
 }
 
 void consultarUsuario(const vector<Usuario>& usuarios) {
-    int codigo;
-    leerCodigoUsuario(codigo);
-    if (codigo <= 0) {
-        cout << "Codigo invalido.\n";
+    char ci[TAM_CI];
+    leerCIUsuario(ci);
+    if (ci[0] == '\0') {
+        cout << ERROR_CI << endl;
         return;
     }
-    int pos = buscarUsuario(usuarios, codigo);
+    int pos = buscarUsuario(usuarios, ci);
     if (pos == -1) {
         cout << "\nEl usuario no se encuentra registrado.\n";
     } else {
@@ -423,13 +523,13 @@ void leerNuevosDatos(Usuario& usuario) {
 }
 
 void modificarUsuario(vector<Usuario>& usuarios) {
-    int codigo;
-    leerCodigoUsuario(codigo);
-    if (codigo <= 0) {
-        cout << "Codigo invalido.\n";
+    char ci[TAM_CI];
+    leerCIUsuario(ci);
+    if (ci[0] == '\0') {
+        cout << ERROR_CI << endl;
         return;
     }
-    int pos = buscarUsuario(usuarios, codigo);
+    int pos = buscarUsuario(usuarios, ci);
     if (pos == -1) {
         cout << "\nEl usuario no se encuentra registrado.\n";
         return;
@@ -444,29 +544,29 @@ void modificarUsuario(vector<Usuario>& usuarios) {
 }
 
 // ================= ELIMINACION =================
-bool tieneTransacciones(const vector<Transaccion>& transacciones, int codigoUsuario) {
+bool tieneTransacciones(const vector<Transaccion>& transacciones, const char ciUsuario[]) {
     for (int i = 0; i < (int)transacciones.size(); i++) {
-        if (transacciones[i].codigoUsuario == codigoUsuario) return true;
+        if (strcmp(transacciones[i].ciUsuario, ciUsuario) == 0) return true;
     }
     return false;
 }
 
 void eliminarUsuario(vector<Usuario>& usuarios, const vector<Transaccion>& transacciones) {
-    int codigoUsuario;
-    leerCodigoUsuario(codigoUsuario);
+    char ciUsuario[TAM_CI];
+    leerCIUsuario(ciUsuario);
 
-    if (codigoUsuario <= 0) {
-        cout << "Codigo invalido." << endl;
+    if (ciUsuario[0] == '\0') {
+        cout << ERROR_CI << endl;
         return;
     }
 
-    int posicion = buscarUsuario(usuarios, codigoUsuario);
+    int posicion = buscarUsuario(usuarios, ciUsuario);
     if (posicion == -1) {
         cout << "El usuario no se encuentra registrado." << endl;
         return;
     }
 
-    if (tieneTransacciones(transacciones, codigoUsuario)) {
+    if (tieneTransacciones(transacciones, ciUsuario)) {
         cout << "No se puede eliminar el usuario." << endl;
         cout << "Tiene transacciones registradas." << endl;
         return;
@@ -480,12 +580,9 @@ void eliminarUsuario(vector<Usuario>& usuarios, const vector<Transaccion>& trans
 }
 
 // ================= TRANSACCIONES Y RECARGAS =================
-void leerDatosRecarga(int& codigoUsuario, double& monto) {
-    cout << "Ingrese codigo del usuario: ";
-    if (!(cin >> codigoUsuario)) {
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        codigoUsuario = 0;
+void leerDatosRecarga(char ciUsuario[], double& monto) {
+    leerCIUsuario(ciUsuario);
+    if (ciUsuario[0] == '\0') {
         monto = 0;
         return;
     }
@@ -520,13 +617,13 @@ int generarCodigoTransaccion(const vector<Transaccion>& transacciones) {
     return mayorCodigo + 1;
 }
 
-Transaccion crearTransaccion(int codigoTransaccion, int codigoUsuario,
+Transaccion crearTransaccion(int codigoTransaccion, const char ciUsuario[],
                              char tipoOperacion, char tipoViaje,
                              int cantidadBoletos, double tarifaAplicada,
                              double monto, int dia, int mes, int anio) {
-    Transaccion nueva;
+    Transaccion nueva = {};
     nueva.codigoTransaccion = codigoTransaccion;
-    nueva.codigoUsuario = codigoUsuario;
+    strcpy(nueva.ciUsuario, ciUsuario);
     nueva.tipoOperacion = tipoOperacion;
     nueva.tipoViaje = tipoViaje;
     nueva.cantidadBoletos = cantidadBoletos;
@@ -552,20 +649,20 @@ void recargarSaldo(vector<Usuario>& usuarios, vector<Transaccion>& transacciones
         return;
     }
 
-    int codigoUsuario = 0;
+    char ciUsuario[TAM_CI] = "";
     double monto = 0;
-    leerDatosRecarga(codigoUsuario, monto);
+    leerDatosRecarga(ciUsuario, monto);
 
-    if (codigoUsuario <= 0) {
-        cout << "El codigo debe ser mayor que cero." << endl;
+    if (ciUsuario[0] == '\0') {
+        cout << ERROR_CI << endl;
         return;
     }
     if (!validarRecarga(monto)) {
-        cout << "El monto debe ser mayor que cero." << endl;
+        cout << "El monto debe numeros y mayor que cero." << endl;
         return;
     }
 
-    int posicion = buscarUsuario(usuarios, codigoUsuario);
+    int posicion = buscarUsuario(usuarios, ciUsuario);
     if (posicion == -1) {
         cout << "El usuario no se encuentra registrado." << endl;
         return;
@@ -579,7 +676,7 @@ void recargarSaldo(vector<Usuario>& usuarios, vector<Transaccion>& transacciones
     }
 
     int codigoTransaccion = generarCodigoTransaccion(transacciones);
-    Transaccion nueva = crearTransaccion(codigoTransaccion, codigoUsuario, 'R', '-', 0, 0.0,
+    Transaccion nueva = crearTransaccion(codigoTransaccion, ciUsuario, 'R', '-', 0, 0.0,
                                           monto, dia, mes, anio);
 
     actualizarSaldo(usuarios[posicion], monto, 'R');
@@ -588,16 +685,16 @@ void recargarSaldo(vector<Usuario>& usuarios, vector<Transaccion>& transacciones
     cout << "\n====================================" << endl;
     cout << "       RECARGA REALIZADA" << endl;
     cout << "====================================" << endl;
-    cout << "Codigo de usuario: " << codigoUsuario << endl;
+    cout << "CI del usuario: " << ciUsuario << endl;
     cout << "Codigo de transaccion: " << nueva.codigoTransaccion << endl;
     cout << "Monto recargado: Bs " << fixed << setprecision(2) << monto << endl;
     cout << "Nuevo saldo: Bs " << fixed << setprecision(2) << usuarios[posicion].saldo << endl;
 }
 
 // ================= COMPRA DE BOLETOS =================
-void leerDatosCompra(int& codigoUsuario, int& cantidadBoletos, char& tipoViaje) {
-    leerCodigoUsuario(codigoUsuario);
-    if (codigoUsuario <= 0) {
+void leerDatosCompra(char ciUsuario[], int& cantidadBoletos, char& tipoViaje) {
+    leerCIUsuario(ciUsuario);
+    if (ciUsuario[0] == '\0') {
         cantidadBoletos = 0;
         tipoViaje = '-';
         return;
@@ -644,16 +741,21 @@ void comprarBoletos(vector<Usuario>& usuarios, vector<Transaccion>& transaccione
         return;
     }
 
-    int codigo, cantidad;
-    char tipo;
-    leerDatosCompra(codigo, cantidad, tipo);
+    char ci[TAM_CI] = "";
+    int cantidad = 0;
+    char tipo = '-';
+    leerDatosCompra(ci, cantidad, tipo);
 
-    if (codigo <= 0 || cantidad <= 0) {
+    if (ci[0] == '\0') {
+        cout << ERROR_CI << endl;
+        return;
+    }
+    if (cantidad <= 0) {
         cout << "Datos de compra invalidos." << endl;
         return;
     }
 
-    int pos = buscarUsuario(usuarios, codigo);
+    int pos = buscarUsuario(usuarios, ci);
     if (pos == -1) {
         cout << "El usuario no se encuentra registrado." << endl;
         return;
@@ -676,7 +778,7 @@ void comprarBoletos(vector<Usuario>& usuarios, vector<Transaccion>& transaccione
     double tarifa = (tipo == 'I') ? tarifas[0] : tarifas[1];
 
     int codTrans = generarCodigoTransaccion(transacciones);
-    Transaccion t = crearTransaccion(codTrans, codigo, 'C', tipo, cantidad, tarifa,
+    Transaccion t = crearTransaccion(codTrans, ci, 'C', tipo, cantidad, tarifa,
                                      costo, dia, mes, anio);
 
     actualizarSaldo(usuarios[pos], costo, 'C');
@@ -741,24 +843,24 @@ void leerFecha(int& dia, int& mes, int& anio) {
 
 // ================= HISTORIAL =================
 void consultarHistorial(const vector<Transaccion>& transacciones) {
-    int codigoUsuario;
-    leerCodigoUsuario(codigoUsuario);
-    if (codigoUsuario <= 0) {
-        cout << "Codigo invalido.\n";
+    char ciUsuario[TAM_CI];
+    leerCIUsuario(ciUsuario);
+    if (ciUsuario[0] == '\0') {
+        cout << ERROR_CI << endl;
         return;
     }
-    mostrarHistorial(transacciones, codigoUsuario);
+    mostrarHistorial(transacciones, ciUsuario);
 }
 
-void mostrarHistorial(const vector<Transaccion>& transacciones, int codigoUsuario) {
+void mostrarHistorial(const vector<Transaccion>& transacciones, const char ciUsuario[]) {
     bool encontrado = false;
-    cout << "\n========== HISTORIAL DEL USUARIO " << codigoUsuario << " ==========\n";
+    cout << "\n========== HISTORIAL DEL USUARIO " << ciUsuario << " ==========\n";
 
     for (int i = 0; i < (int)transacciones.size(); i++) {
-        if (transacciones[i].codigoUsuario == codigoUsuario) {
+        if (strcmp(transacciones[i].ciUsuario, ciUsuario) == 0) {
             encontrado = true;
             cout << "\nCodigo de transaccion: " << transacciones[i].codigoTransaccion;
-            cout << "\nCodigo de usuario: " << transacciones[i].codigoUsuario;
+            cout << "\nCI del usuario: " << transacciones[i].ciUsuario;
 
             if (transacciones[i].tipoOperacion == 'R') {
                 cout << "\nOperacion: RECARGA";

@@ -206,3 +206,35 @@ pre {
     padding: 14px;
   }
 }
+
+.bienvenida {
+  padding: 32px;
+  background: linear-gradient(115deg, #fff 65%, #e3f3fd);
+}
+
+.bienvenida h2 {
+  font-size: 25px;
+}
+
+details {
+  background: white;
+  border: 1px solid #c6e4f7;
+  border-radius: 7px;
+  padding: 14px;
+  margin-top: 16px;
+}
+
+summary {
+  font-weight: bold;
+  cursor: pointer;
+  color: #0b3d91;
+}
+
+.abrir {
+  display: inline-block;
+  background: #165fc1;
+  padding: 10px 16px;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+}
